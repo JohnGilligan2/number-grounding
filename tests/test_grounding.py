@@ -129,3 +129,11 @@ def test_invented_figure_cannot_borrow_a_date_part():
 
     rep = ground("Collections fell 11 percent.", [{"day": "2026-11-09", "collections": 48210.37}])
     assert [c.status for c in rep.claims] == ["UNGROUNDED"]
+
+
+def test_turkish_number_format():
+    src = [{"gelir": 1234.56, "ziyaret": 1234, "oran": 0.125, "nufus": 12500000}]
+    ans = "Gelir 1.234,56 TL, ziyaret 1.234, oran %12,5, nüfus 12,5 milyona çıktı, sepet 96,12 TL."
+    assert {c.text: c.status for c in g.ground(ans, src, locale="tr").claims} == {
+        "1.234,56": "GROUNDED", "1.234": "GROUNDED", "%12,5": "GROUNDED",
+        "12,5 milyon": "GROUNDED", "96,12": "UNGROUNDED"}
