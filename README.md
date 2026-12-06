@@ -91,6 +91,9 @@ if not rep.ok():
     print(format_report(rep))
 ```
 
+For Turkish answers pass `locale="tr"`: `1.234,56`, `%12,5` and `12,5 milyon` are then read as
+1234.56, 12.5% and 12,500,000.
+
 ## Limits
 
 - One step only. A sum of five daily rows comes back UNGROUNDED even when it's right. In the
