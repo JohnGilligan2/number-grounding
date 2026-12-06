@@ -43,7 +43,12 @@ NUM = re.compile(
     r"(?P<sign>[-−])?\s?(?P<cur>\$)?\s?(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
     r"\s?(?P<suf>%|k\b|K\b|M\b|m\b|million\b|thousand\b|bn\b)?"
 )
-MULT = {"k": 1e3, "K": 1e3, "thousand": 1e3, "M": 1e6, "m": 1e6, "million": 1e6, "bn": 1e9}
+NUM_TR = re.compile(
+    r"(?P<sign>[-−])?\s?(?P<cur>\$)?\s?%?(?P<num>\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)"
+    r"\s?(?P<suf>%|k\b|K\b|M\b|m\b|bn\b|bin\b|milyon|milyar)?"
+)
+MULT = {"k": 1e3, "K": 1e3, "thousand": 1e3, "M": 1e6, "m": 1e6, "million": 1e6, "bn": 1e9,
+        "bin": 1e3, "milyon": 1e6, "milyar": 1e9}
 
 
 @dataclass
@@ -84,14 +89,16 @@ def _blank(text: str, patterns: Iterable[re.Pattern]) -> str:
     return text
 
 
-def extract_claims(text: str) -> list[Claim]:
+def extract_claims(text: str, locale: str = "en") -> list[Claim]:
     """Numbers in an answer with the tolerance their display precision implies."""
     clean = _blank(text, DATE_PATTERNS)
     out = []
-    for m in NUM.finditer(clean):
+    for m in (NUM_TR if locale == "tr" else NUM).finditer(clean):
         raw = m.group("num")
         if not raw:
             continue
+        if locale == "tr":
+            raw = raw.replace(".", "").replace(",", ".")
         val = float(raw.replace(",", ""))
         dec = len(raw.split(".")[1]) if "." in raw else 0
         suf = m.group("suf") or ""
@@ -101,7 +108,7 @@ def extract_claims(text: str) -> list[Claim]:
         tol = 0.51 * (10 ** -dec) * mult
         if m.group("sign") and m.group("cur"):
             val = -val
-        out.append(Claim(text=m.group(0).strip(), value=val * mult, tol=tol, percent=(suf == "%")))
+        out.append(Claim(text=m.group(0).strip(), value=val * mult, tol=tol, percent="%" in m.group(0)))
     return out
 
 
@@ -189,7 +196,8 @@ def _fmt(x: float) -> str:
     return f"{x:,.4f}".rstrip("0").rstrip(".")
 
 
-def ground(answer: str, sources: list[Any], question: str = "", extra_ok: Iterable[float] = ()) -> GroundingReport:
+def ground(answer: str, sources: list[Any], question: str = "", extra_ok: Iterable[float] = (),
+           locale: str = "en") -> GroundingReport:
     """Classify every number in `answer` against the tool results in `sources`."""
     src = [n for s in sources for n in numbers_in(s)]
     src += [abs(n) for n in src if n < 0]  # "$1.9M of credits" for a stored -1,904,512
@@ -198,9 +206,9 @@ def ground(answer: str, sources: list[Any], question: str = "", extra_ok: Iterab
     deriv = _Index(deriv_vals)
     rowd = row_derivations(sources)
     rowd_idx = _Index(rowd.keys())
-    asked = {round(c.value, 6) for c in extract_claims(question)}
+    asked = {round(c.value, 6) for c in extract_claims(question, locale)}
     rep = GroundingReport()
-    for c in extract_claims(answer):
+    for c in extract_claims(answer, locale):
         lo, hi = c.value - c.tol, c.value + c.tol
         if round(c.value, 6) in asked:
             c.status, c.how = "GROUNDED", "in the question"
