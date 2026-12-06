@@ -75,6 +75,10 @@ def test_dates_years_and_list_numbers_are_not_claims():
     assert g.extract_claims(ans) == []
 
 
+def test_turkish_dates_are_not_claims():
+    assert g.extract_claims("6 Aralık haftası, 9-15 Mart'ta, ŞUBAT 3 ve 06.12.2026 tarihinde") == []
+
+
 def test_numbers_from_the_question_are_not_hallucinations():
     st = statuses("Claims over 90 days: none visible.", [AR], q="Which claims are over 90 days?")
     assert st["90"] == "GROUNDED"
