@@ -25,7 +25,8 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 MONTHS = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|"
-          r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+          r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|"
+          r"ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)")
 # Spans that are dates/times, not claims. Removed before number extraction.
 DATE_PATTERNS = [
     re.compile(r"\b(19|20)\d{2}-\d{2}(-\d{2})?\b"),                                   # 2026-11-09, 2026-11
@@ -34,6 +35,7 @@ DATE_PATTERNS = [
     re.compile(r"\b\d{1,2}(st|nd|rd|th)?\s+(of\s+)?" + MONTHS + r"\b", re.I),        # 9 November
     re.compile(r"\b" + MONTHS + r"\.?[ \t]+\d{1,2}(\s*[-–—]\s*\d{1,2})?(st|nd|rd|th)?\b", re.I),  # Nov 9-15
     re.compile(r"\b\d{1,2}/\d{1,2}(/\d{2,4})?\b"),                                    # 11/9/2026
+    re.compile(r"\b\d{1,2}\.\d{1,2}\.(19|20)\d{2}\b"),
     re.compile(r"\b\d{1,2}:\d{2}(\s*[ap]\.?m\.?)?\b", re.I),                          # 6:31 am
     re.compile(r"\b(19|20)\d{2}\b"),                                                  # bare years
     re.compile(r"(?m)^\s*\d+[.)]\s"),                                                 # "1. " list numbering
